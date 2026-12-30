@@ -37,7 +37,8 @@ clean:
 # `cargo install` ad-hoc signs, which gives the binary a *new* code identity
 # every time. macOS scopes keychain "Always Allow" grants to that identity, so
 # an unsigned reinstall silently revokes them and the next run prompts again.
-# Re-signing with the stable shared identity keeps one grant valid across every
+# Re-signing with a stable identity (Apple Development when the keychain has
+# one, else the family's pk-cli-codesign) keeps one grant valid across every
 # future install.
 #
 # `--locked` builds from Cargo.lock. Without it `cargo install` ignores the
@@ -60,8 +61,8 @@ smoke: release
 
 verify: fmt-check lint test smoke
 
-# Debug build re-signed with the same stable pk-cli-codesign identity, so the
-# dev loop doesn't re-prompt either (see cli-common/scripts).
+# Debug build re-signed with the same stable identity, so the dev loop doesn't
+# re-prompt either (see cli-common/scripts).
 dev: SIGN_TARGET = target/debug/$(BIN)
 dev:
 	cargo build
