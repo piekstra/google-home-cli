@@ -959,21 +959,25 @@ fn read_state(homes: &[Home], device: &Device, traits: &Value, detailed: bool) -
     }
 }
 
-/// A provider failure as a tool error, with the fix that one has.
+/// A provider failure as a tool error, with the fix that one has. A keychain read that failed
+/// carries a reason since cli-common v0.56.0 (`key_not_read`, `keychain_unreachable`), and the
+/// library's conversion has the fix for each: nothing stored is lost, so no new sign-in.
 fn tool_err(e: CliError) -> ToolError {
-    match e {
-        CliError::NotFound(m) => ToolError::not_found(m).with_fix(format!(
+    match e.base() {
+        CliError::NotFound(m) => ToolError::not_found(m.clone()).with_fix(format!(
             "Call {DEVICES_TOOL} for the exact names, then call again"
         )),
         // A person's answer to a prompt, or a keyring that is not running: not a bad credential.
-        CliError::Keychain(m) => ToolError::other(format!("the keychain could not be used: {m}"))
-            .with_fix(if cfg!(target_os = "macos") {
-                "Ask the user to allow `ghome` in the keychain prompt, or in Keychain Access, then \
+        CliError::Keychain(m) if e.reason().is_none() => ToolError::other(format!(
+            "the keychain could not be used: {m}"
+        ))
+        .with_fix(if cfg!(target_os = "macos") {
+            "Ask the user to allow `ghome` in the keychain prompt, or in Keychain Access, then \
                  call the tool again"
-            } else {
-                "Ask the user to unlock or start their desktop keyring, then call the tool again"
-            }),
-        other => other.into(),
+        } else {
+            "Ask the user to unlock or start their desktop keyring, then call the tool again"
+        }),
+        _ => e.into(),
     }
 }
 

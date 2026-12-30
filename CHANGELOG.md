@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.1 — 2026-12-30
+
+- Built on cli-common v0.60.0, up from v0.29.0: `self-update` re-signs with the Apple Development identity when the keychain has one, so an update no longer brings back a keychain dialog.
+- **A command that nobody watches no longer waits for ever for the keychain.** Without a terminal it ends after 60 seconds with exit 3 (`key_not_read`). Do not run it again at once, since each run raises another dialog: answer the dialog first. `GHOME_KEYCHAIN_WAIT` sets another wait in seconds, `0` for none.
+- `auth status` returns a keychain read that was not answered as the error it is, where it would have reported no credential stored.
+- `ghome mcp`: a keychain read that was not given tells the model that nothing stored is lost and asks for no new sign-in.
+
 ## 0.10.0 — 2026-11-04
 
 - Windows: releases attach `ghome-x86_64-pc-windows-msvc.tar.gz`, and the `.mcpb` runs there. A credential too long for one Windows credential item is split and read back as one.

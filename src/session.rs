@@ -8,7 +8,7 @@
 //! (older installs kept the bare master token there and the bearer under
 //! `<email>/bearer`; both shapes are read and migrated on first use.)
 
-use pk_cli_auth::refresh_lock::RefreshLock;
+use pk_cli_auth::refresh_lock::{RefreshLock, Renewing};
 use pk_cli_core::CliError;
 use pk_cli_secrets::{CredentialStore, Secret};
 use reqwest::blocking::Client;
@@ -207,7 +207,10 @@ impl Session {
     /// removed or replaced must not come back. A login has no item yet while it verifies, and
     /// stores one itself.
     fn cache_bearer(&self, creds: &CredentialStore) -> Result<(), CliError> {
+        // The item is keyed by the Google account's email, so what it holds can be no other
+        // account's session.
         RefreshLock::for_binary(crate::BIN)?.renew(
+            Renewing::KeyNamesTheAccount,
             || creds.get(&self.email),
             |stored| {
                 stored
